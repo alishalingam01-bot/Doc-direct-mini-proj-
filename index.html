@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DOC-DIRECT | AI-Powered Healthcare</title>
+    <!-- Tailwind CSS for modern styling --><script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for a clean look --><link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Kannada:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Feather Icons for crisp icons --><script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    
+    <style>
+        /* Custom styles to complement Tailwind CSS */
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        body.lang-kn, body.lang-kn [data-key], body.lang-kn [data-key-placeholder] {
+            font-family: 'Noto Sans Kannada', sans-serif;
+        }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f4f5f7; } /* slate-50 */
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px;} /* slate-300 */
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; } /* slate-400 */
+        
+        .view { animation: fadeIn 0.6s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .modal-content { animation: scaleIn 0.3s ease-out; }
+        @keyframes scaleIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .gradient-text {
+            background: linear-gradient(to right, #0e7490, #14b8a6); /* cyan-700 to teal-500 */
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .doctor-card { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+        .doctor-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+
+        .voice-btn.listening::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 9999px;
+            border: 2px solid #14b8a6;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(0.9); opacity: 1; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+
+        .auth-bg {
+            background-color: #f0f9ff;
+            background-image: radial-gradient(#dbeafe 1px, transparent 1px),
+                              radial-gradient(#dbeafe 1px, #f0f9ff 1px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-700">
+
+    <!-- =========== LANGUAGE SWITCHER =========== -->
+    <div class="fixed top-5 right-5 z-50 bg-white/70 backdrop-blur-sm shadow-lg rounded-full border border-slate-200">
+        <button id="lang-en" class="px-4 py-2 rounded-full font-semibold text-sm transition-colors duration-300">English</button>
+        <button id="lang-kn" class="px-4 py-2 rounded-full font-semibold text-sm transition-colors duration-300">ಕನ್ನಡ</button>
+    </div>
+
+    <!-- =========== MAIN CONTENT AREA =========== -->
+    <div id="app-container" class="min-h-screen">
+
+        <!-- ===== WELCOME VIEW ===== -->
+        <div id="view-welcome" class="view min-h-screen flex flex-col items-center justify-center p-4 bg-white">
+            <div class="text-center mb-8">
+                <h1 class="text-5xl font-extrabold gradient-text" data-key="welcome_title">DOC-DIRECT</h1>
+                <p class="mt-3 text-lg text-slate-600 max-w-2xl mx-auto" data-key="welcome_tagline">Your Health, Your Time, Your Language. Seamless virtual consultations at your fingertips.</p>
+            </div>
+            <div class="w-full max-w-4xl px-4">
+                 <!-- Replaced image with a more appropriate one for a healthcare app -->
+                <img src="https://images.pexels.com/photos/5452291/pexels-photo-5452291.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1" alt="Doctor warmly consulting a patient in a modern clinic" class="w-full max-h-[50vh] object-cover rounded-3xl shadow-xl">
+            </div>
+            <button id="start-app-btn" class="mt-10 px-10 py-4 bg-cyan-600 text-white font-bold text-lg rounded-full hover:bg-cyan-700 transition-all duration-300 shadow-lg hover:shadow-xl hover:scale-105" data-key="start_btn">Get Started</button>
+        </div>
+
+        <!-- ===== LOGIN VIEW ===== -->
+        <div id="view-login" class="view min-h-screen flex items-center justify-center p-4 hidden auth-bg relative">
+            <button id="back-btn-login" class="absolute top-5 left-5 text-slate-600 hover:text-cyan-600 p-2" data-key-title="back_btn_title">
+                <i data-feather="arrow-left" class="w-8 h-8"></i>
+            </button>
+            <div class="max-w-md w-full bg-white rounded-2xl shadow-xl p-8 space-y-6">
+                <div class="text-center">
+                    <h2 class="text-3xl font-bold gradient-text" data-key="login_heading">Welcome Back</h2>
+                    <p class="mt-2 text-slate-600" data-key="login_subtitle">Login to access your personalized healthcare.</p>
+                </div>
+                <form id="loginForm" class="mt-8 space-y-6">
+                    <div>
+                        <label for="mobile" class="text-sm font-medium text-slate-700" data-key="mobile_label">Enter Mobile Number</label>
+                        <input type="tel" id="mobile" name="mobile" class="mt-1 block w-full px-4 py-3 bg-slate-100 border-2 border-transparent rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition" placeholder="9876543210" pattern="[0-9]{10}" required>
+                    </div>
+                    <button type="submit" class="w-full bg-cyan-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-cyan-700 transition-colors" data-key="send_otp_btn">Send OTP</button>
+                </form>
+
+                <form id="otpForm" class="mt-8 space-y-6 hidden">
+                    <div>
+                        <label for="otp" class="text-sm font-medium text-slate-700" data-key="otp_label">Enter 4-Digit OTP</label>
+                        <input type="text" id="otp" name="otp" class="mt-1 block w-full px-4 py-3 bg-slate-100 border-2 border-transparent rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition" placeholder="1234" pattern="[0-9]{4}" required>
+                        <p id="otp-message" class="text-xs text-slate-500 mt-2"></p>
+                    </div>
+                    <button type="submit" class="w-full bg-emerald-500 text-white font-bold py-3 px-4 rounded-lg hover:bg-emerald-600 transition-colors" data-key="verify_otp_btn">Verify & Proceed</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ===== REGISTRATION VIEW ===== -->
+        <div id="view-register" class="view min-h-screen flex items-center justify-center p-4 hidden auth-bg relative">
+            <button id="back-btn-register" class="absolute top-5 left-5 text-slate-600 hover:text-cyan-600 p-2" data-key-title="back_btn_title">
+                <i data-feather="arrow-left" class="w-8 h-8"></i>
+            </button>
+            <div class="max-w-md w-full bg-white rounded-2xl shadow-xl p-8 space-y-6">
+                <div class="text-center">
+                    <h2 class="text-2xl font-bold gradient-text" data-key="register_heading">Complete Your Profile</h2>
+                    <p class="mt-2 text-sm text-slate-500" data-key="register_subheading">This information helps us serve you better.</p>
+                </div>
+                <form id="registrationForm" class="space-y-6">
+                    <div>
+                        <label for="name" class="text-sm font-medium text-slate-700" data-key="name_label">Full Name</label>
+                        <input type="text" id="name" class="mt-1 block w-full px-4 py-3 bg-slate-100 border-2 border-transparent rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition" required>
+                    </div>
+                    <div>
+                        <label for="place" class="text-sm font-medium text-slate-700" data-key="place_label">City / Village</label>
+                        <input type="text" id="place" class="mt-1 block w-full px-4 py-3 bg-slate-100 border-2 border-transparent rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition" required>
+                    </div>
+                    <button type="submit" class="w-full bg-cyan-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-cyan-700" data-key="register_btn">Register & Continue</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ===== DASHBOARD VIEW ===== -->
+        <div id="view-dashboard" class="view hidden bg-slate-100">
+            <header class="bg-white/80 backdrop-blur-sm shadow-sm sticky top-0 z-40 border-b border-slate-200">
+                <nav class="container mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center py-4">
+                    <div class="flex items-center gap-4">
+                        <button id="back-btn-dashboard" class="text-slate-600 hover:text-cyan-600" data-key-title="back_btn_title">
+                            <i data-feather="arrow-left" class="w-6 h-6"></i>
+                        </button>
+                        <h1 class="text-2xl font-bold gradient-text" data-key="welcome_title">DOC-DIRECT</h1>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <button id="logout-btn" class="text-sm text-slate-600 hover:text-cyan-600 font-medium flex items-center" data-key="logout_btn">
+                            <i data-feather="log-out" class="w-4 h-4 mr-1"></i>Logout
+                        </button>
+                    </div>
+                </nav>
+            </header>
+            <main class="container mx-auto p-4 sm:p-6 lg:p-8">
+                <h2 class="text-4xl font-bold text-slate-800"><span data-key="dashboard_greeting_prefix">Hello</span>, <span id="dashboard-patient-name" class="gradient-text"></span>!</h2>
+                <p class="mt-1 text-slate-600" data-key="dashboard_subgreeting">Find and book your next appointment with ease.</p>
+                
+                <div class="mt-8 p-6 bg-white rounded-2xl shadow-md">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="specialty-filter" class="text-sm font-semibold text-slate-600" data-key="filter_specialty_label">Filter by Specialization</label>
+                            <select id="specialty-filter" class="mt-1 block w-full pl-3 pr-10 py-3 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition"></select>
+                        </div>
+                        <div>
+                            <label for="location-filter" class="text-sm font-semibold text-slate-600" data-key="filter_location_label">Filter by Location</label>
+                            <select id="location-filter" class="mt-1 block w-full pl-3 pr-10 py-3 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition"></select>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex justify-end">
+                        <button id="sms-info-btn" class="px-5 py-2 bg-amber-500 text-white font-semibold rounded-lg hover:bg-amber-600 transition-colors whitespace-nowrap flex items-center justify-center text-sm">
+                            <i data-feather="message-square" class="w-4 h-4 mr-2"></i>
+                            <span data-key="sms_gateway_btn">SMS Booking Info</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="doctor-list" class="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                    <!-- Doctor cards will be dynamically inserted here -->
+                </div>
+            </main>
+        </div>
+        
+        <!-- ===== VIRTUAL CONSULTATION VIEW ===== -->
+        <div id="view-consultation" class="view hidden min-h-screen bg-slate-900 text-white p-4 sm-p-6">
+            <div class="container mx-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <div class="flex items-center gap-4">
+                        <button id="back-btn-consult" class="text-slate-400 hover:text-white" data-key-title="back_btn_title">
+                            <i data-feather="arrow-left" class="w-6 h-6"></i>
+                        </button>
+                        <div>
+                            <h2 class="text-3xl font-bold" data-key="consultation_title">Virtual Consultation</h2>
+                            <p class="text-slate-400">with <span id="consultation-doctor-name" class="font-bold"></span></p>
+                        </div>
+                    </div>
+                    <button id="end-consultation-btn" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-5 rounded-lg flex items-center">
+                        <i data-feather="phone-off" class="w-5 h-5 mr-2"></i><span data-key="end_call_btn">End Call</span>
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-black rounded-xl aspect-video relative flex items-center justify-center overflow-hidden shadow-lg border-2 border-slate-700">
+                        <div class="flex flex-col items-center text-slate-500">
+                        <i data-feather="video" class="w-24 h-24"></i>
+                        <p class="mt-2" id="consultation-doctor-feed-label"></p>
+                        </div>
+                        <div class="absolute bottom-5 right-5 w-1/4 max-w-[200px] border-4 border-slate-600 rounded-lg overflow-hidden bg-black flex items-center justify-center aspect-video">
+                            <div class="flex flex-col items-center text-slate-500 text-center">
+                                <i data-feather="user" class="w-8 h-8"></i>
+                                <p class="text-xs mt-1" data-key="your_feed_label">Your Feed</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-slate-800 rounded-xl p-5 flex flex-col">
+                        <h3 class="font-bold text-xl mb-3 flex items-center"><i data-feather="file-text" class="w-5 h-5 mr-2"></i><span data-key="prescription_title">Doctor's Prescription</span></h3>
+                        <div id="prescription-content" class="flex-grow bg-slate-700 rounded p-3 text-sm text-slate-300" data-key="prescription_placeholder"></div>
+                        <button class="mt-4 w-full bg-cyan-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-cyan-700 flex items-center justify-center">
+                            <i data-feather="download" class="w-5 h-5 mr-2"></i><span data-key="download_rx_btn">Download</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ===== NOTIFICATION TOAST ===== -->
+        <div id="notification-toast" class="fixed bottom-5 right-5 bg-emerald-500 text-white p-4 rounded-lg shadow-lg flex items-center gap-3 transform translate-y-24 opacity-0 transition-all duration-500 z-50">
+            <i data-feather="check-circle" class="w-6 h-6"></i>
+            <div>
+                <p class="font-bold" id="notification-title"></p>
+                <p class="text-sm" id="notification-message"></p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- =========== MODALS =========== -->
+    <div id="booking-modal" class="modal-backdrop fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 hidden z-50">
+        <div class="modal-content bg-white rounded-2xl shadow-xl w-full max-w-md p-6 m-4">
+            <h3 class="text-xl font-bold gradient-text" data-key="book_appointment_title">Book an Appointment</h3>
+            <p class="text-sm text-slate-500" id="booking-doctor-name"></p>
+            <form id="booking-form" class="mt-6 space-y-4">
+                <div>
+                    <label class="text-sm font-medium" data-key="symptoms_label">Describe your symptoms</label>
+                    <textarea id="symptoms" class="mt-1 w-full p-3 bg-slate-100 rounded-lg border-transparent focus:ring-2 focus:ring-cyan-500" rows="3" required></textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-sm font-medium" data-key="date_label">Date</label>
+                        <input type="date" id="app-date" class="mt-1 w-full p-3 bg-slate-100 rounded-lg border-transparent focus:ring-2 focus:ring-cyan-500" required>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium" data-key="time_label">Time</label>
+                        <!--for selecting the slots-->
+                        <select  id="app-time" class="mt-1 w-full p-3 bg-slate-100 rounded-lg border-transparent focus:ring-2 focus:ring-cyan-500" required>
+                          <option value="">Select Time</option>
+                          </select> 
+                    </div>
+                </div>
+                <div class="flex justify-end gap-3 pt-4">
+                    <button type="button" id="cancel-booking-btn" class="px-6 py-2 bg-slate-200 text-slate-800 font-semibold rounded-lg hover:bg-slate-300" data-key="cancel_btn">Cancel</button>
+                    <button type="submit" class="px-6 py-2 bg-cyan-600 text-white font-bold rounded-lg hover:bg-cyan-700" data-key="confirm_booking_btn">Confirm Booking</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="sms-info-modal" class="modal-backdrop fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 hidden z-50">
+        <div class="modal-content bg-white rounded-2xl shadow-xl w-full max-w-lg p-6 m-4">
+             <div class="flex justify-between items-center">
+                <h3 class="text-xl font-bold gradient-text" data-key="sms_gateway_title">Book via SMS</h3>
+                <button id="close-sms-modal-btn" class="text-slate-500 hover:text-slate-800 text-2xl font-bold">&times;</button>
+             </div>
+             <p class="text-sm mt-2 text-slate-600" data-key="sms_gateway_desc">No internet? No problem. Send an SMS to the number below with these commands:</p>
+             <div class="my-4 text-center bg-cyan-50 border-2 border-dashed border-cyan-200 rounded-lg py-3">
+                 <span class="text-2xl font-bold text-cyan-700 tracking-widest">98765 43210</span>
+             </div>
+             <div class="mt-4 border-t border-slate-200 pt-4 space-y-4 text-sm">
+                 <div class="flex gap-4">
+                     <div class="flex-shrink-0 w-8 h-8 bg-cyan-100 text-cyan-700 rounded-full flex items-center justify-center font-bold">1</div>
+                     <div>
+                         <p class="font-semibold text-base" data-key="sms_step1_title">Start the Conversation</p>
+                         <p class="text-xs text-slate-500" data-key="sms_step1_desc">Send the keyword to begin:</p>
+                         <code class="block bg-slate-100 p-2 rounded-md mt-1 text-cyan-800">START</code>
+                     </div>
+                 </div>
+                 <div class="flex gap-4">
+                     <div class="flex-shrink-0 w-8 h-8 bg-cyan-100 text-cyan-700 rounded-full flex items-center justify-center font-bold">2</div>
+                     <div>
+                        <p class="font-semibold text-base" data-key="sms_step2_title">Choose an Option</p>
+                        <p class="text-xs text-slate-500" data-key="sms_step2_desc">You'll get a reply with a menu. Respond with the number for your choice.</p>
+                        <div class="bg-slate-100 p-2 rounded-md mt-1 text-slate-600">
+                            <p><b><span data-key="sms_system_label">System</span>:</b> <span data-key="sms_system_welcome">Welcome! Reply with:</span></p>
+                            <p data-key="sms_system_opt1">1 - Find Doctors</p>
+                            <p data-key="sms_system_opt2">2 - Book Appointment</p>
+                        </div>
+                     </div>
+                 </div>
+                  <div class="flex gap-4">
+                     <div class="flex-shrink-0 w-8 h-8 bg-cyan-100 text-cyan-700 rounded-full flex items-center justify-center font-bold">3</div>
+                     <div>
+                        <p class="font-semibold text-base" data-key="sms_step3_title">Follow Prompts</p>
+                        <p class="text-xs text-slate-500" data-key="sms_step3_desc">The system will guide you with simple numeric replies to find a doctor and book your slot.</p>
+                     </div>
+                 </div>
+             </div>
+        </div>
+    </div>
+    
+    <!-- =========== AI CHATBOT =========== -->
+    <div id="chatbot-container" class="fixed bottom-6 right-6 z-40">
+        <button id="chatbot-toggle" class="bg-cyan-600 text-white w-16 h-16 rounded-full shadow-lg flex items-center justify-center hover:bg-cyan-700 transition-transform hover:scale-105">
+            <i data-feather="message-circle" class="w-8 h-8"></i>
+        </button>
+        <div id="chatbot-window" class="w-80 h-[28rem] bg-white rounded-2xl shadow-2xl flex flex-col absolute bottom-20 right-0 transition-all duration-300 origin-bottom-right transform scale-95 opacity-0 pointer-events-none">
+            <div class="bg-cyan-600 text-white p-3 rounded-t-2xl">
+                <h3 class="font-bold text-center" data-key="chatbot_title">Appointment Assistant</h3>
+            </div>
+            <div id="chatbot-messages" class="flex-1 p-3 space-y-3 overflow-y-auto flex flex-col"></div>
+            <div class="p-3 border-t border-slate-200 flex gap-2 items-center">
+                <input type="text" id="chatbot-input" class="flex-1 w-full px-4 py-2 bg-slate-100 border-transparent rounded-full focus:ring-cyan-500 focus:border-cyan-500 text-sm" data-key-placeholder="chatbot_input_placeholder">
+                <button id="voice-assistant-btn" class="relative text-slate-500 hover:text-cyan-600 w-10 h-10 flex-shrink-0 flex items-center justify-center voice-btn">
+                    <i data-feather="mic" class="w-5 h-5"></i>
+                </button>
+                <button id="chatbot-send" class="bg-cyan-600 text-white w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0">
+                    <i data-feather="send" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+
+        const state = {
+            currentView: 'welcome',
+            viewHistory: ['welcome'],
+            language: localStorage.getItem('doc-direct-lang') || 'en',
+            currentUser: null,
+            bookingDoctorId: null,
+        };
+        
+        const translations = {
+            en: {
+                welcome_title: "DOC-DIRECT", welcome_tagline: "Your Health, Your Time, Your Language. Seamless virtual consultations at your fingertips.", start_btn: "Get Started",
+                login_heading: "Welcome Back", login_subtitle: "Login to access your personalized healthcare.",
+                mobile_label: "Enter Mobile Number", send_otp_btn: "Send OTP", otp_label: "Enter 4-Digit OTP",
+                verify_otp_btn: "Verify & Proceed",
+                register_heading: "Complete Your Profile", register_subheading: "This information helps us serve you better.",
+                name_label: "Full Name", place_label: "City / Village", register_btn: "Register & Continue",
+                dashboard_greeting_prefix: "Hello", dashboard_subgreeting: "Find and book your next appointment with ease.",
+                filter_specialty_label: "Filter by Specialization", filter_location_label: "Filter by Location",
+                all_specialties: "All Specializations", all_locations: "All Locations",
+                sms_gateway_btn: "SMS Booking Info", logout_btn: "Logout", back_btn_title: "Go Back",
+                book_btn: "Book", consult_btn: "Video Call",
+                book_appointment_title: "Book an Appointment", symptoms_label: "Describe your symptoms", date_label: "Date",
+                time_label: "Time", cancel_btn: "Cancel", confirm_booking_btn: "Confirm Booking",
+                sms_gateway_title: "Book via SMS", sms_gateway_desc: "No internet? No problem. Send an SMS to the number below with these commands:",
+                sms_step1_title: "1. Start the Conversation", sms_step1_desc: "Send the keyword to begin:",
+                sms_step2_title: "2. Choose an Option", sms_step2_desc: "You'll get a reply with a menu. Respond with the number for your choice.",
+                sms_step3_title: "3. Follow Prompts", sms_step3_desc: "The system will guide you with simple numeric replies to find a doctor and book your slot.",
+                sms_system_label: "System", sms_system_welcome: "Welcome! Reply with:", sms_system_opt1: "1 - Find Doctors", sms_system_opt2: "2 - Book Appointment",
+                notification_title: "Appointment Confirmed!", notification_details: "Your appointment with {doctor} is set for {date} at {time}.",
+                chatbot_title: "Appointment Assistant", chatbot_input_placeholder: "Type or use mic...",
+                consultation_title: "Virtual Consultation", prescription_title: "Doctor's Prescription",
+                prescription_placeholder: "The doctor will share the prescription here after the call.",
+                download_rx_btn: "Download", end_call_btn: "End Call", your_feed_label: "Your Feed",
+                chat_welcome: "Hello! I'm your appointment assistant. How can I help you? You can say 'book an appointment'.",
+                chat_ask_specialty: "Sure! What kind of specialist are you looking for? (e.g., Cardiologist, Dermatologist)",
+                chat_no_specialty: "I couldn't find any doctors for that specialty. Please try another one.",
+                chat_ask_doctor: "Great! I found these specialists:",
+                chat_ask_date: "Perfect. Please provide a date for your appointment (e.g., tomorrow, or a specific date).",
+                chat_ask_time: "Got it. What time would you prefer?",
+                chat_confirm: "Your appointment with {doctor} on {date} at {time} is confirmed! You will receive a notification.",
+            },
+            kn: {
+                welcome_title: "ಡಾಕ್-ಡೈರೆಕ್ಟ್", welcome_tagline: "ನಿಮ್ಮ ಆರೋಗ್ಯ, ನಿಮ್ಮ ಸಮಯ, ನಿಮ್ಮ ಭಾಷೆ. ನಿಮ್ಮ ಬೆರಳ ತುದಿಯಲ್ಲಿ ತಡೆರಹಿತ ವರ್ಚುವಲ್ ಸಮಾಲೋಚನೆಗಳು.", start_btn: "ಪ್ರಾರಂಭಿಸಿ",
+                login_heading: "ಮತ್ತೆ ಸ್ವಾಗತ", login_subtitle: "ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಆರೋಗ್ಯ ಸೇವೆಯನ್ನು ಪ್ರವೇಶಿಸಲು ಲಾಗಿನ್ ಮಾಡಿ.",
+                mobile_label: "ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ", send_otp_btn: "OTP ಕಳುಹಿಸಿ", otp_label: "4-ಅಂಕಿಯ OTP ನಮೂದಿಸಿ",
+                verify_otp_btn: "ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಮುಂದುವರಿಯಿರಿ",
+                register_heading: "ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಪೂರ್ಣಗೊಳಿಸಿ", register_subheading: "ಈ ಮಾಹಿತಿ ನಿಮಗೆ ಉತ್ತಮ ಸೇವೆ ನೀಡಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ.",
+                name_label: "ಪೂರ್ಣ ಹೆಸರು", place_label: "ನಗರ / ಗ್ರಾಮ", register_btn: "ನೋಂದಾಯಿಸಿ ಮತ್ತು ಮುಂದುವರಿಸಿ",
+                dashboard_greeting_prefix: "ನಮಸ್ಕಾರ", dashboard_subgreeting: "ನಿಮ್ಮ ಮುಂದಿನ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಅನ್ನು ಸುಲಭವಾಗಿ ಹುಡುಕಿ ಮತ್ತು ಬುಕ್ ಮಾಡಿ.",
+                filter_specialty_label: "ತಜ್ಞತೆಯಿಂದ ಫಿಲ್ಟರ್ ಮಾಡಿ", filter_location_label: "ಸ್ಥಳದಿಂದ ಫಿಲ್ಟರ್ ಮಾಡಿ",
+                all_specialties: "ಎಲ್ಲಾ ತಜ್ಞತೆಗಳು", all_locations: "ಎಲ್ಲಾ ಸ್ಥಳಗಳು",
+                sms_gateway_btn: "SMS ಬುಕಿಂಗ್ ಮಾಹಿತಿ", logout_btn: "ಲಾಗ್ ಔಟ್", back_btn_title: "ಹಿಂದಕ್ಕೆ ಹೋಗು",
+                book_btn: "ಬುಕ್", consult_btn: "ವೀಡಿಯೊ ಕರೆ",
+                book_appointment_title: "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಮಾಡಿ", symptoms_label: "ನಿಮ್ಮ ರೋಗಲಕ್ಷಣಗಳನ್ನು ವಿವರಿಸಿ", date_label: "ದಿನಾಂಕ",
+                time_label: "ಸಮಯ", cancel_btn: "ರದ್ದುಮಾಡಿ", confirm_booking_btn: "ಬುಕಿಂಗ್ ಖಚಿತಪಡಿಸಿ",
+                sms_gateway_title: "SMS ಮೂಲಕ ಬುಕ್ ಮಾಡಿ", sms_gateway_desc: "ಇಂಟರ್ನೆಟ್ ಇಲ್ಲವೇ? ಚಿಂತಿಸಬೇಡಿ. ಕೆಳಗಿನ ಸಂಖ್ಯೆಗೆ ಈ ಆಜ್ಞೆಗಳೊಂದಿಗೆ SMS ಕಳುಹಿಸಿ:",
+                sms_step1_title: "1. ಸಂಭಾಷಣೆ ಪ್ರಾರಂಭಿಸಿ", sms_step1_desc: "ಪ್ರಾರಂಭಿಸಲು ಕೀವರ್ಡ್ ಕಳುಹಿಸಿ:",
+                sms_step2_title: "2. ಒಂದು ಆಯ್ಕೆಯನ್ನು ಆರಿಸಿ", sms_step2_desc: "ನಿಮಗೆ ಮೆನು સાથે ಉತ್ತರ ಸಿಗುತ್ತದೆ. ನಿಮ್ಮ ಆಯ್ಕೆಯ ಸಂಖ್ಯೆಯೊಂದಿಗೆ ಪ್ರತಿಕ್ರಿಯಿಸಿ.",
+                sms_step3_title: "3. ಪ್ರಾಂಪ್ಟ್‌ಗಳನ್ನು ಅನುಸರಿಸಿ", sms_step3_desc: "ವೈದ್ಯರನ್ನು ಹುಡುಕಲು ಮತ್ತು ನಿಮ್ಮ ಸ್ಲಾಟ್ ಬುಕ್ ಮಾಡಲು ಸಿಸ್ಟಮ್ ನಿಮಗೆ ಸರಳ ಸಂಖ್ಯಾ ಉತ್ತರಗಳೊಂದಿಗೆ ಮಾರ್ಗದರ್ಶನ ನೀಡುತ್ತದೆ.",
+                sms_system_label: "ಸಿಸ್ಟಮ್", sms_system_welcome: "ಸ್ವಾಗತ! ಇದರೊಂದಿಗೆ ಉತ್ತರಿಸಿ:", sms_system_opt1: "1 - ವೈದ್ಯರನ್ನು ಹುಡುಕಿ", sms_system_opt2: "2 - ಅಪಾಯಿಂಟ್ಮೆಂಟ್ ಬುಕ್ ಮಾಡಿ",
+                notification_title: "ಅಪಾಯಿಂಟ್ಮೆಂಟ್ ಖಚಿತವಾಗಿದೆ!", notification_details: "{doctor} ಅವರೊಂದಿಗಿನ ನಿಮ್ಮ ಅಪಾಯಿಂಟ್ಮೆಂಟ್ {date} ರಂದು {time} ಕ್ಕೆ ನಿಗದಿಯಾಗಿದೆ.",
+                chatbot_title: "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಸಹಾಯಕ", chatbot_input_placeholder: "ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಮೈಕ್ ಬಳಸಿ...",
+                consultation_title: "ವರ್ಚುವಲ್ ಸಮಾಲೋಚನೆ", prescription_title: "ವೈದ್ಯರ ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್",
+                prescription_placeholder: "ಕರೆಯ ನಂತರ ವೈದ್ಯರು ಇಲ್ಲಿ ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್ ಹಂಚಿಕೊಳ್ಳುತ್ತಾರೆ.",
+                download_rx_btn: "ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ", end_call_btn: "ಕರೆ ಕೊನೆಗೊಳಿಸಿ", your_feed_label: "ನಿಮ್ಮ ಫೀಡ್",
+                chat_welcome: "ನಮಸ್ಕಾರ! ನಾನು ನಿಮ್ಮ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಸಹಾಯಕ. ನಾನು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಲಿ? 'ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಮಾಡಿ' ಎಂದು ನೀವು ಹೇಳಬಹುದು.",
+                chat_ask_specialty: "ಖಂಡಿತ! ನೀವು ಯಾವ ರೀತಿಯ ತಜ್ಞರನ್ನು ಹುಡುಕುತ್ತಿದ್ದೀರಿ? (ಉದಾ., ಹೃದ್ರೋಗ ತಜ್ಞ, ಚರ್ಮರೋಗ ತಜ್ಞ)",
+                chat_no_specialty: "ಆ ತಜ್ಞತೆಯಲ್ಲಿ ಯಾವುದೇ ವೈದ್ಯರನ್ನು ನಾನು ಹುಡುಕಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಇನ್ನೊಂದನ್ನು ಪ್ರಯತ್ನಿಸಿ.",
+                chat_ask_doctor: "ಅದ್ಭುತ! ನಾನು ಈ ತಜ್ಞರನ್ನು ಕಂಡುಕೊಂಡಿದ್ದೇನೆ:",
+                chat_ask_date: "ಪರಿಪೂರ್ಣ. ದಯವಿಟ್ಟು ನಿಮ್ಮ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್‌ಗೆ ದಿನಾಂಕವನ್ನು ನೀಡಿ (ಉದಾ., ನಾಳೆ, ಅಥವಾ ನಿರ್ದಿಷ್ಟ ದಿನಾಂಕ).",
+                chat_ask_time: "ಆಯ್ತು. ನೀವು ಯಾವ ಸಮಯವನ್ನು предпочитаಿಸುತ್ತೀರಿ?",
+                chat_confirm: "{date} ರಂದು {time} ಕ್ಕೆ {doctor} ಅವರೊಂದಿಗೆ ನಿಮ್ಮ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಖಚಿತವಾಗಿದೆ! ನಿಮಗೆ ಅಧಿಸೂಚನೆ ಬರುತ್ತದೆ.",
+            }
+        };
+
+        const doctors = [
+            { id: 1, name: "Dr. Priya Sharma", name_kn: "ಡಾ. ಪ್ರಿಯಾ ಶರ್ಮಾ", specialization_en: "Cardiologist", specialization_kn: "ಹೃದ್ರೋಗ ತಜ್ಞ", location: "Bengaluru", location_kn: "ಬೆಂಗಳೂರು", initials: "PS" },
+            { id: 2, name: "Dr. Anand Kumar", name_kn: "ಡಾ. ಆನಂದ್ ಕುಮಾರ್", specialization_en: "Dermatologist", specialization_kn: "ಚರ್ಮರೋಗ ತಜ್ಞ", location: "Mysuru", location_kn: "ಮೈಸೂರು", initials: "AK" },
+            { id: 3, name: "Dr. Sunita Rao", name_kn: "ಡಾ. ಸುನೀತಾ ರಾವ್", specialization_en: "Pediatrician", specialization_kn: "ಮಕ್ಕಳ ತಜ್ಞೆ", location: "Mangaluru", location_kn: "ಮಂಗಳೂರು", initials: "SR" },
+            { id: 4, name: "Dr. Rajesh Gowda", name_kn: "ಡಾ. ರಾಜೇಶ್ ಗೌಡ", specialization_en: "Orthopedic", specialization_kn: "ಮೂಳೆ ತಜ್ಞ", location: "Hubballi", location_kn: "ಹುಬ್ಬಳ್ಳಿ", initials: "RG" },
+            { id: 5, name: "Dr. Meena Iyer", name_kn: "ಡಾ. ಮೀನಾ ಅಯ್ಯರ್", specialization_en: "Gynecologist", specialization_kn: "ಸ್ತ್ರೀರೋಗ ತಜ್ಞೆ", location: "Bengaluru", location_kn: "ಬೆಂಗಳೂರು", initials: "MI" },
+            { id: 6, name: "Dr. Vikram Singh", name_kn: "ಡಾ. ವಿಕ್ರಮ್ ಸಿಂಗ್", specialization_en: "Neurologist", specialization_kn: "ನರರೋಗ ತಜ್ಞ", location: "Davanagere", location_kn: "ದಾವಣಗೆರೆ", initials: "VS" },
+        ];
+        
+        const iconColors = ['bg-cyan-200', 'bg-teal-200', 'bg-emerald-200', 'bg-amber-200', 'bg-sky-200', 'bg-indigo-200'];
+
+        const switchView = (viewId) => {
+            if (state.currentView !== viewId) {
+                state.viewHistory.push(viewId);
+            }
+            document.querySelectorAll('.view').forEach(view => view.classList.add('hidden'));
+            document.getElementById(`view-${viewId}`).classList.remove('hidden');
+            state.currentView = viewId;
+        };
+
+        const goBack = () => {
+            if (state.viewHistory.length > 1) {
+                state.viewHistory.pop();
+                const previousView = state.viewHistory[state.viewHistory.length - 1];
+                state.currentView = ''; // prevent push to history
+                switchView(previousView);
+            }
+        };
+
+        const setLanguage = (lang) => {
+            if (!['en', 'kn'].includes(lang)) return;
+            state.language = lang;
+            localStorage.setItem('doc-direct-lang', lang);
+            
+            document.querySelectorAll('[data-key]').forEach(el => {
+                const key = el.dataset.key;
+                if(translations[lang][key]) el.innerText = translations[lang][key];
+            });
+
+             document.querySelectorAll('[data-key-title]').forEach(el => {
+                const key = el.dataset.keyTitle;
+                if(translations[lang][key]) el.title = translations[lang][key];
+            });
+            
+            document.querySelectorAll('[data-key-placeholder]').forEach(el => {
+                const key = el.dataset.keyPlaceholder;
+                if(translations[lang][key]) el.placeholder = translations[lang][key];
+            });
+            
+            document.getElementById('lang-en').classList.toggle('bg-cyan-600', lang === 'en');
+            document.getElementById('lang-en').classList.toggle('text-white', lang === 'en');
+            document.getElementById('lang-kn').classList.toggle('bg-cyan-600', lang === 'kn');
+            document.getElementById('lang-kn').classList.toggle('text-white', lang === 'kn');
+
+            document.body.classList.remove('lang-en', 'lang-kn');
+            document.body.classList.add(`lang-${lang}`);
+
+            if (state.currentUser?.name) {
+                document.getElementById('dashboard-patient-name').innerText = state.currentUser.name;
+            }
+
+            if (state.currentView === 'dashboard') {
+                populateDropdowns();
+                renderDoctors();
+            }
+            const chatbotWindow = document.getElementById('chatbot-window');
+            if(chatbotWindow.classList.contains('active')) resetChat();
+            feather.replace();
+        };
+        
+        const populateDropdowns = () => {
+            const specialtyFilter = document.getElementById('specialty-filter');
+            const locationFilter = document.getElementById('location-filter');
+            const lang = state.language;
+
+            const currentSpecialty = specialtyFilter.value;
+            const currentLocation = locationFilter.value;
+
+            // Specialties
+            const specialties = [...new Set(doctors.map(d => lang === 'kn' ? d.specialization_kn : d.specialization_en))];
+            specialtyFilter.innerHTML = `<option value="all">${translations[lang].all_specialties}</option>`;
+            specialties.sort().forEach(s => {
+                specialtyFilter.innerHTML += `<option value="${s}" ${currentSpecialty === s ? 'selected' : ''}>${s}</option>`;
+            });
+
+            // Locations
+            const locations = [...new Set(doctors.map(d => lang === 'kn' ? d.location_kn : d.location))];
+            locationFilter.innerHTML = `<option value="all">${translations[lang].all_locations}</option>`;
+            locations.sort().forEach(l => {
+                locationFilter.innerHTML += `<option value="${l}" ${currentLocation === l ? 'selected' : ''}>${l}</option>`;
+            });
+        };
+
+        const renderDoctors = () => {
+            const listEl = document.getElementById('doctor-list');
+            listEl.innerHTML = '';
+            const specialtyFilterValue = document.getElementById('specialty-filter').value;
+            const locationFilterValue = document.getElementById('location-filter').value;
+            const lang = state.language;
+
+            const filteredDoctors = doctors.filter(doc => {
+                const specialty = lang === 'kn' ? doc.specialization_kn : doc.specialization_en;
+                const location = lang === 'kn' ? doc.location_kn : doc.location;
+
+                const specialtyMatch = specialtyFilterValue === 'all' || specialty === specialtyFilterValue;
+                const locationMatch = locationFilterValue === 'all' || location === locationFilterValue;
+
+                return specialtyMatch && locationMatch;
+            });
+
+            if(filteredDoctors.length === 0){
+                listEl.innerHTML = `<p class="text-slate-500 col-span-full text-center py-10">${lang === 'en' ? 'No doctors found for your criteria.' : 'ನಿಮ್ಮ ಮಾನದಂಡಗಳಿಗೆ ಯಾವುದೇ ವೈದ್ಯರು ಕಂಡುಬಂದಿಲ್ಲ.'}</p>`;
+                return;
+            }
+
+            const bookBtnText = translations[lang].book_btn;
+            const consultBtnText = translations[lang].consult_btn;
+
+            filteredDoctors.forEach((doc, index) => {
+                const name = lang === 'kn' ? doc.name_kn : doc.name;
+                const specialization = lang === 'kn' ? doc.specialization_kn : doc.specialization_en;
+                const location = lang === 'kn' ? doc.location_kn : doc.location;
+                const colorClass = iconColors[index % iconColors.length];
+                
+                const card = document.createElement('div');
+                card.className = "doctor-card bg-white rounded-2xl shadow-lg overflow-hidden flex flex-col text-center";
+                card.innerHTML = `
+                    <div class="p-6 flex flex-col items-center flex-grow">
+                        <div class="w-24 h-24 rounded-full ${colorClass} flex items-center justify-center">
+                            <span class="text-3xl font-bold text-slate-700">${doc.initials}</span>
+                        </div>
+                        <h3 class="mt-4 text-lg font-bold text-slate-800">${name}</h3>
+                        <p class="text-cyan-600 font-semibold">${specialization}</p>
+                        <p class="text-sm text-slate-500 mt-1 flex items-center justify-center"><i data-feather="map-pin" class="w-4 h-4 mr-1"></i>${location}</p>
+                    </div>
+                    <div class="w-full flex border-t border-slate-100">
+                        <button class="book-btn w-1/2 bg-cyan-50 text-cyan-700 font-bold py-3 px-4 hover:bg-cyan-100 transition-colors flex items-center justify-center gap-2" data-doctor-id="${doc.id}">
+                             <i data-feather="calendar" class="w-4 h-4"></i><span>${bookBtnText}</span>
+                        </button>
+                        <button class="consult-btn w-1/2 bg-slate-50 text-slate-600 font-bold py-3 px-4 hover:bg-slate-200 transition-colors border-l border-slate-100 flex items-center justify-center gap-2" data-doctor-id="${doc.id}">
+                            <i data-feather="video" class="w-4 h-4"></i><span>${consultBtnText}</span>
+                        </button>
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
+            feather.replace();
+        };
+
+        const showNotification = (titleKey, detailsKey, details) => {
+            const toast = document.getElementById('notification-toast');
+            const titleEl = document.getElementById('notification-title');
+            const messageEl = document.getElementById('notification-message');
+
+            titleEl.innerText = translations[state.language][titleKey];
+            let message = translations[state.language][detailsKey];
+            if (details) {
+                message = message.replace('{doctor}', details.doctorName)
+                                 .replace('{date}', details.date)
+                                 .replace('{time}', details.time);
+            }
+            messageEl.innerText = message;
+
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 5000);
+        };
+
+        // Modal Handling & Event Listeners
+        const openModal = (modalId) => document.getElementById(modalId).classList.remove('hidden');
+        const closeModal = (modalId) => document.getElementById(modalId).classList.add('hidden');
+
+        document.getElementById('start-app-btn').addEventListener('click', () => switchView('login'));
+        document.getElementById('back-btn-dashboard').addEventListener('click', goBack);
+        document.getElementById('back-btn-login').addEventListener('click', goBack);
+        document.getElementById('back-btn-register').addEventListener('click', goBack);
+        document.getElementById('back-btn-consult').addEventListener('click', goBack);
+        
+        document.getElementById('loginForm').addEventListener('submit', (e) => { 
+            e.preventDefault(); 
+            // added new line for to get the dynamic number in database to store
+            const mobile = document.getElementById('mobile').value.trim();
+            localStorage.setItem("userMobile", mobile);
+            state.currentUser = { mobile };
+            const otpForm = document.getElementById('otpForm');
+            const otpInput = document.getElementById('otp');
+            const otpMessage = document.getElementById('otp-message');
+
+            document.getElementById('loginForm').classList.add('hidden');
+            otpForm.classList.remove('hidden');
+
+            // Simulate receiving and entering OTP
+            otpMessage.innerText = state.language === 'en' ? 'Sending OTP...' : 'ಒಟಿಪಿ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...';
+            setTimeout(() => {
+                otpMessage.innerText = state.language === 'en' ? 'OTP Received! Verifying...' : 'ಒಟಿಪಿ ಸ್ವೀಕರಿಸಲಾಗಿದೆ! ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...';
+                otpInput.value = '1234'; // Fake OTP
+                
+                // Automatically submit after a short delay
+                setTimeout(() => {
+                    otpForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+                }, 1000);
+            }, 2000);
+        });
+
+        document.getElementById('otpForm').addEventListener('submit', (e) => { 
+            e.preventDefault(); 
+            switchView('register'); 
+        });
+/*
+        document.getElementById('registrationForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            state.currentUser = { name: document.getElementById('name').value, place: document.getElementById('place').value };
+            switchView('dashboard');
+            populateDropdowns();
+            renderDoctors();
+            setLanguage(state.language);
+        });
+*/ 
+          // ✅ UPDATED REGISTRATION FORM HANDLER — Sends data to backend API
+         document.getElementById('registrationForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+  
+           const name = document.getElementById('name').value.trim();
+           const place = document.getElementById('place').value.trim();
+  
+          if (!name || !place) {
+             alert('⚠️ Please fill in all fields.');
+             return;
+          }
+  
+          try {
+           const response = await fetch('http://localhost:5000/api/register', {
+           method: 'POST',
+           headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, place, mobile: state.currentUser?.mobile || localStorage.getItem("userMobile")  }) // mobile can be static or from login
+         });
+  
+         const result = await response.json();
+  
+         if (response.ok) {
+           console.log('✅ User registered successfully:', result);
+           alert('✅ User registered successfully (API)!');
+           state.currentUser = { name, place, mobile: "9999999999" };
+           switchView('dashboard');
+           populateDropdowns();
+           renderDoctors();
+           setLanguage(state.language);
+         } else {
+              console.error('❌ Registration failed:', result);
+              alert('❌ Registration failed: ' + (result.error || 'Unknown error'));
+          }
+         } catch (err) {
+               console.error('❌ Could not connect to API:', err);
+              alert('❌ Failed to connect to server.');
+           }
+     });
+  
+        document.getElementById('logout-btn')?.addEventListener('click', () => {
+            state.currentUser = null;
+            state.viewHistory = ['welcome'];
+            switchView('welcome');
+        });
+
+        document.getElementById('lang-en').addEventListener('click', () => setLanguage('en'));
+        document.getElementById('lang-kn').addEventListener('click', () => setLanguage('kn'));
+
+        document.getElementById('doctor-list')?.addEventListener('click', e => {
+            const bookBtn = e.target.closest('.book-btn');
+            const consultBtn = e.target.closest('.consult-btn');
+
+            if (bookBtn) {
+                state.bookingDoctorId = bookBtn.dataset.doctorId;
+                const doctor = doctors.find(d => d.id == state.bookingDoctorId);
+                const doctorName = state.language === 'kn' ? doctor.name_kn : doctor.name;
+                document.getElementById('booking-doctor-name').innerText = `with ${doctorName}`;
+                // 🧹 Reset old input values before opening booking modal
+                document.getElementById('symptoms').value = '';
+                document.getElementById('app-date').value = '';
+                document.getElementById('app-time').value = '';
+                openModal('booking-modal');
+            }
+            if(consultBtn) {
+                const doctor = doctors.find(d => d.id == consultBtn.dataset.doctorId);
+                const doctorName = state.language === 'kn' ? doctor.name_kn : doctor.name;
+                document.getElementById('consultation-doctor-name').innerText = doctorName;
+                document.getElementById('consultation-doctor-feed-label').innerText = `${doctorName}'s Feed`;
+                switchView('consultation');
+            }
+        });
+/*
+        document.getElementById('booking-form')?.addEventListener('submit', e => { 
+            e.preventDefault(); 
+            const doctor = doctors.find(d => d.id == state.bookingDoctorId);
+            const doctorName = state.language === 'kn' ? doctor.name_kn : doctor.name;
+            const date = document.getElementById('app-date').value;
+            const time = document.getElementById('app-time').value;
+
+            showNotification('notification_title', 'notification_details', { doctorName, date, time });
+            closeModal('booking-modal'); 
+        });
+*/ 
+        // ✅ FIXED BOOKING FORM SUBMISSION — sends data to backend
+        document.getElementById('booking-form')?.addEventListener('submit', async e => { 
+        e.preventDefault(); 
+
+            const doctor = doctors.find(d => d.id == state.bookingDoctorId);
+             const doctorName = state.language === 'kn' ? doctor.name_kn : doctor.name;
+             const specialization = state.language === 'kn' ? doctor.specialization_kn : doctor.specialization_en;
+             const location = state.language === 'kn' ? doctor.location_kn : doctor.location;
+             const date = document.getElementById('app-date').value;
+             const time = document.getElementById('app-time').value;
+             const symptoms = document.getElementById('symptoms').value;
+
+            try {
+              const response = await fetch('http://localhost:5000/api/appointments', {
+             method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+               body: JSON.stringify({
+                mobile: state.currentUser?.mobile || "9999999999", // placeholder mobile
+                doctor_name: doctorName,
+                specialization,
+                location,
+                appointment_date: date,
+                appointment_time: time,
+                symptoms
+            })
+        });
+
+        const result = await response.json();
+        if (response.ok) {
+            console.log("✅ Appointment stored:", result);
+            showNotification('notification_title', 'notification_details', { doctorName, date, time });
+        } else {
+            console.error("❌ Error storing appointment:", result);
+            alert('Error saving appointment: ' + (result.error || 'Unknown'));
+        }
+    } catch (err) {
+        console.error("❌ Fetch failed:", err);
+        alert('Failed to connect to server.');
+    }
+
+    closeModal('booking-modal'); 
+});
+
+        document.getElementById('cancel-booking-btn')?.addEventListener('click', () => closeModal('booking-modal'));
+        document.getElementById('booking-modal')?.addEventListener('click', (e) => { if (e.target.id === 'booking-modal') closeModal('booking-modal'); });
+        document.getElementById('sms-info-btn')?.addEventListener('click', () => openModal('sms-info-modal'));
+        document.getElementById('close-sms-modal-btn')?.addEventListener('click', () => closeModal('sms-info-modal'));
+        document.getElementById('sms-info-modal')?.addEventListener('click', (e) => { if (e.target.id === 'sms-info-modal') closeModal('sms-info-modal'); });
+        document.getElementById('end-consultation-btn')?.addEventListener('click', () => { if(confirm(state.language === 'en' ? 'End call?' : 'ಕರೆ ಕೊನೆಗೊಳಿಸುವುದೇ?')) goBack(); });
+        
+        document.getElementById('specialty-filter')?.addEventListener('change', renderDoctors);
+        document.getElementById('location-filter')?.addEventListener('change', renderDoctors);
+
+        // VOICE ASSISTANT & CHATBOT
+        const chatbotToggle = document.getElementById('chatbot-toggle');
+        const chatbotWindow = document.getElementById('chatbot-window');
+        const chatbotMessages = document.getElementById('chatbot-messages');
+        const chatbotInput = document.getElementById('chatbot-input');
+        const chatbotSend = document.getElementById('chatbot-send');
+        const voiceBtn = document.getElementById('voice-assistant-btn');
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition;
+        let chatState = 'idle'; let bookingInfo = {};
+
+        const addChatMessage = (message, sender) => {
+            const bubble = document.createElement('div');
+            bubble.className = `p-3 rounded-2xl max-w-[85%] text-sm break-words ${sender === 'bot' ? 'bg-slate-200 self-start text-slate-800' : 'bg-cyan-600 text-white self-end'}`;
+            bubble.innerText = message;
+            chatbotMessages.appendChild(bubble);
+            chatbotMessages.scrollTop = chatbotMessages.scrollHeight;
+        };
+        const addUserMessage = (message) => addChatMessage(message, 'user');
+        
+        const addBotMessage = (message) => {
+            addChatMessage(message, 'bot');
+            if ('speechSynthesis' in window) {
+                speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(message);
+                utterance.lang = state.language === 'kn' ? 'kn-IN' : 'en-US';
+                speechSynthesis.speak(utterance);
+            }
+        };
+
+        const resetChat = () => {
+            chatbotMessages.innerHTML = '';
+            addBotMessage(translations[state.language].chat_welcome);
+            chatState = 'idle'; bookingInfo = {};
+        };
+
+        chatbotToggle?.addEventListener('click', () => {
+            const isActive = chatbotWindow.classList.toggle('active');
+            chatbotWindow.classList.toggle('scale-95');
+            chatbotWindow.classList.toggle('opacity-0');
+            chatbotWindow.classList.toggle('pointer-events-none');
+            chatbotWindow.classList.toggle('scale-100');
+            if(isActive){ resetChat(); }
+        });
+        
+        const handleChatbotInput = () => {
+            const message = chatbotInput.value.trim();
+            if (!message) return;
+            addUserMessage(message);
+            chatbotInput.value = '';
+            setTimeout(() => processBotResponse(message), 500);
+        };
+
+        const processBotResponse = (message) => {
+            const lang = state.language;
+            const lowerMessage = message.toLowerCase();
+
+            if (chatState === 'idle') {
+                if (lowerMessage.includes('book') || lowerMessage.includes('appointment') || lowerMessage.includes('ಬುಕ್') || lowerMessage.includes('ಅಪಾಯಿಂಟ್ಮೆಂಟ್')) {
+                    addBotMessage(translations[lang].chat_ask_specialty); chatState = 'awaiting_specialty';
+                } else { addBotMessage(lang === 'en' ? "Sorry, I can only help with booking appointments right now." : "ಕ್ಷಮಿಸಿ, ನಾನು ಈಗ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್‌ಗಳನ್ನು ಬುಕ್ ಮಾಡಲು ಮಾತ್ರ ಸಹಾಯ ಮಾಡಬಲ್ಲೆ."); }
+            } else if (chatState === 'awaiting_specialty') {
+                const foundDoctors = doctors.filter(d => d.specialization_en.toLowerCase().includes(lowerMessage) || d.specialization_kn.includes(message));
+                if(foundDoctors.length > 0) {
+                    bookingInfo.specialty = message;
+                    let doctorListMsg = `${translations[lang].chat_ask_doctor}\n${foundDoctors.map(d => `- ${lang === 'kn' ? d.name_kn : d.name}`).join('\n')}\n${lang === 'en' ? "Please state the full name of the doctor." : "ದಯವಿಟ್ಟು ವೈದ್ಯರ ಪೂರ್ಣ ಹೆಸರನ್ನು ತಿಳಿಸಿ."}`;
+                    addBotMessage(doctorListMsg); chatState = 'awaiting_doctor';
+                } else { addBotMessage(translations[lang].chat_no_specialty); }
+            } else if (chatState === 'awaiting_doctor') {
+                const selectedDoctor = doctors.find(d => d.name.toLowerCase() === lowerMessage || d.name_kn === message);
+                if(selectedDoctor) {
+                    bookingInfo.doctor = lang === 'kn' ? selectedDoctor.name_kn : selectedDoctor.name; 
+                    addBotMessage(translations[lang].chat_ask_date); chatState = 'awaiting_date';
+                } else { addBotMessage(lang === 'en' ? "I couldn't find that doctor. Please type it again." : "ನನಗೆ ಆ ವೈದ್ಯರು ಸಿಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಟೈಪ್ ಮಾಡಿ."); }
+            } else if (chatState === 'awaiting_date') {
+                bookingInfo.date = message; addBotMessage(translations[lang].chat_ask_time); chatState = 'awaiting_time';
+            } else if (chatState === 'awaiting_time') {
+                bookingInfo.time = message;
+                let confirmationMsg = translations[lang].chat_confirm.replace('{doctor}', bookingInfo.doctor).replace('{date}', bookingInfo.date).replace('{time}', bookingInfo.time);
+                addBotMessage(confirmationMsg);
+                showNotification('notification_title', 'notification_details', { doctorName: bookingInfo.doctor, date: bookingInfo.date, time: bookingInfo.time });
+                chatState = 'idle';
+            }
+        };
+
+        chatbotSend?.addEventListener('click', handleChatbotInput);
+        chatbotInput?.addEventListener('keypress', (e) => { if (e.key === 'Enter') handleChatbotInput(); });
+
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.continuous = false; recognition.interimResults = false;
+            recognition.onstart = () => voiceBtn.classList.add('listening');
+            recognition.onend = () => voiceBtn.classList.remove('listening');
+            recognition.onerror = (e) => { console.error("Speech recognition error:", e.error); voiceBtn.classList.remove('listening'); };
+            recognition.onresult = (e) => { chatbotInput.value = e.results[0][0].transcript; handleChatbotInput(); };
+            voiceBtn.addEventListener('click', () => {
+                if (voiceBtn.classList.contains('listening')) { recognition.stop(); } 
+                else { recognition.lang = state.language === 'kn' ? 'kn-IN' : 'en-US'; recognition.start(); }
+            });
+        } else { voiceBtn.style.display = 'none'; }
+        // ====== CHECK & DISABLE BOOKED TIME SLOTS (FIXED) ======
+
+const dateInput = document.getElementById("app-date");
+const timeSelect = document.getElementById("app-time");
+
+// Function to fetch booked slots from backend
+async function fetchBookedSlots(doctorName, appointmentDate) {
+  if (!doctorName || !appointmentDate) return [];
+  try {
+    const response = await fetch(
+      `http://localhost:5000/api/booked-slots?doctor_name=${encodeURIComponent(doctorName)}&appointment_date=${encodeURIComponent(appointmentDate)}`
+    );
+    const data = await response.json();
+    return data.bookedTimes || [];
+  } catch (err) {
+    console.error("Error fetching booked slots:", err);
+    return [];
+  }
+}
+
+// Function to rebuild time options and disable already booked ones
+async function updateBookedSlots() {
+  const doctor = doctors.find(d => d.id == state.bookingDoctorId);
+  if (!doctor) return;
+
+  const doctorName = state.language === 'kn' ? doctor.name_kn : doctor.name;
+  const appointmentDate = dateInput.value;
+  if (!appointmentDate) return;
+
+  const bookedTimes = await fetchBookedSlots(doctorName, appointmentDate);
+  if (!Array.isArray(bookedTimes)) return;
+
+  const allTimes = [
+    "09:00 AM","09:30 AM","10:00 AM","10:30 AM","11:00 AM","11:30 AM",
+    "12:00 PM","12:30 PM","01:00 PM","01:30 PM","02:00 PM","02:30 PM",
+    "03:00 PM","03:30 PM","04:00 PM","04:30 PM","05:00 PM"
+  ];
+
+  timeSelect.innerHTML = "";
+  allTimes.forEach(time => {
+    const option = document.createElement("option");
+    option.value = time;
+    option.textContent = bookedTimes.includes(time) ? `${time} (Booked)` : time;
+    option.disabled = bookedTimes.includes(time);
+    timeSelect.appendChild(option);
+  });
+}
+
+// ✅ Refresh slots when user picks a new date
+dateInput?.addEventListener("change", updateBookedSlots);
+
+// ✅ Refresh slots when booking modal opens
+document.getElementById("booking-form")?.addEventListener("click", updateBookedSlots);
+
+        const init = () => {
+            setLanguage(state.language);
+            switchView('welcome');
+            feather.replace();
+        };
+        init();
+    });
+    </script>
+
+</body>
+</html>
+
